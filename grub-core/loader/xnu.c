@@ -493,6 +493,10 @@ grub_cmd_xnu_kernel64 (grub_command_t cmd __attribute__ ((unused)),
       return err;
     }
 
+  /* Keep unmasked startcode for the Mach-O loader offset calculation.
+     machoXX.c adds raw vmaddr values to this offset, so using the unmasked
+     base lets 64-bit wrapping produce the correct physical addresses. */
+  grub_uint64_t virt_startcode = startcode;
   startcode &= 0x0fffffff;
   endcode &= 0x0fffffff;
 
@@ -514,7 +518,7 @@ grub_cmd_xnu_kernel64 (grub_command_t cmd __attribute__ ((unused)),
     }
 
   /* Load kernel. */
-  err = grub_macho_load64 (macho, args[0], (char *) loadaddr - startcode,
+  err = grub_macho_load64 (macho, args[0], (char *) loadaddr - virt_startcode,
 			   GRUB_MACHO_NOBSS, &grub_xnu_darwin_version);
   if (err)
     {
